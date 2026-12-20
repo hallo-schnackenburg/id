@@ -1,0 +1,53 @@
+# The branch `dev` is deployed to dev, the branch `main` to production: what has been looked at on dev goes live with the pull request from `dev` into `main`.
+# Each is deployed and then checked (the sign-in page answers).
+#
+# Needs the secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID of the repository (`bin/infra apply` sets them).
+
+name: deploy
+
+on:
+  push:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+jobs:
+  dev:
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run deploy:dev
+      - name: Smoke test
+        run: curl -fsS --retry 12 --retry-delay 5 --retry-all-errors --max-time 20 https://id.dev.schnackenburg.de/
+
+  production:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run deploy:production
+      - name: Smoke test
+        run: curl -fsS --retry 12 --retry-delay 5 --retry-all-errors --max-time 20 https://id.schnackenburg.de/

@@ -1,6 +1,17 @@
 node_modules/
 .wrangler/
-.secrets/
-.dev.vars
+dist/
+*.log
+.DS_Store
+.env
+.env.local
 .tmp/
-pages/wrangler.toml
+
+# the secrets of each environment (the file `example` shows the names)
+.secrets/
+.secrets/*
+!.secrets/example
+
+# made by `bin/infra wrangler` for pull requests and developers
+wrangler.pr-*.toml
+wrangler.local-*.toml

@@ -41,6 +41,6 @@ export function logMailer(log: (line: string) => void = console.log): Mailer {
 export function loginMail(link: string, code: string, minutes: number): { subject: string; text: string } {
   return {
     subject: 'Anmeldung bei Schnackenburg',
-    text: `Anmelden:\n${link}\n\nOder diesen Code eingeben: ${code}\n\nLink und Code sind ${minutes} Minuten gültig und können einmal verwendet werden. Wenn die Anmeldung nicht angefordert wurde, kann diese Mail ignoriert werden.\n`,
+    text: `Dein Code für die Anmeldung: ${code}\n\nOder mit diesem Link anmelden:\n${link}\n\nCode und Link sind ${minutes} Minuten gültig und können einmal verwendet werden.\n\nWenn du die Anmeldung nicht angefordert hast, kannst du diese Mail ignorieren.\n`,
   }
 }

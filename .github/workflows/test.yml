@@ -1,11 +1,11 @@
-# The tests of the repository: for every pull request and every push to main. Make the job `test` a required check of main (Settings → Rules).
+# The tests of the repository: for every pull request and every push to dev or main (`bin/infra apply` makes the job `test` a required check of both).
 
 name: test
 
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [dev, main]
 
 permissions:
   contents: read

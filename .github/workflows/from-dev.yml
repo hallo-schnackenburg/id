@@ -1,0 +1,19 @@
+# Only what has been on dev goes live: a pull request into `main` has to come from the branch `dev`. The job `from-dev` is a required check of `main`
+# (`bin/infra apply` makes the rule).
+
+name: from-dev
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  from-dev:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      HEAD_REF: ${{ github.head_ref }}
+    steps:
+      - run: test "$HEAD_REF" = dev || { echo "Only the branch dev goes into main (this one comes from $HEAD_REF)."; exit 1; }

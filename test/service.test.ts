@@ -516,7 +516,7 @@ describe('the code in the mail', () => {
 
   it('is in the mail beside the link, and the page that follows asks for it', async () => {
     const { mail, html } = await ask(makeEnv())
-    expect(mail.text).toMatch(/Code eingeben: \d{6}/)
+    expect(mail.text).toMatch(/Anmeldung: \d{6}/)
     expect(html).toContain('autocomplete="one-time-code"')
     expect(html).not.toContain(codeOf(mail))
   })

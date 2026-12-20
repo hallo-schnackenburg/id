@@ -27,7 +27,7 @@ export function makeEnv(over: Partial<Env> = {}): Env {
     ISSUER: 'https://id.schnackenburg.de',
     COOKIE_DOMAIN: '.schnackenburg.de',
     ALLOWED_ORIGINS: 'https://*.schnackenburg.de',
-    MAIL_FROM: 'anmeldung@id.schnackenburg.de',
+    MAIL_FROM: 'anmeldung@mail.schnackenburg.de',
     ...over,
   }
 }
@@ -72,7 +72,7 @@ export function tokenOf(mail: Mail): string {
 }
 
 /** The code in a mail. */
-export const codeOf = (mail: Mail): string => mail.text.match(/Code eingeben: (\d{6})/)![1]
+export const codeOf = (mail: Mail): string => mail.text.match(/Anmeldung: (\d{6})/)![1]
 
 /**
  * Asks for a link and uses it: the response of the sign-in, with the cookies. A new account is asked for a name; unless `unnamed` is set, the name is

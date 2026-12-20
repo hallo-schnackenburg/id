@@ -171,9 +171,9 @@ export const signedInPage = (who: string, helper = false): Response =>
 /** The name of the person, asked once after the first sign-in (and of an older account that has a handle but no name). */
 export const namePage = (returnTo: string | null, message?: string, value = ''): Response =>
   page(
-    'Name',
-    view({ title: 'Name', body: `${error(message)}<form method="post" action="/handle">
-<input class="field" type="text" name="name" value="${h(value)}" placeholder="Vor- und Nachname" maxlength="80" autocomplete="name" autofocus required>
+    'Registrieren',
+    view({ title: 'Registrieren', body: `${error(message)}<form method="post" action="/handle">
+<input class="field" type="text" name="name" value="${h(value)}" placeholder="Vor- und Nachname" aria-label="Name" maxlength="80" autocomplete="name" autofocus required>
 ${hidden('return', returnTo)}<button class="button button--xl button--block" type="submit">Weiter</button>
 </form>` }),
     message ? 400 : 200,
