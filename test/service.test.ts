@@ -393,10 +393,43 @@ describe('giving a name', () => {
     const first = cookiesOf(await unnamed(env, {}, 'a@example.de'))
     const second = cookiesOf(await unnamed(env, {}, 'b@example.de'))
     expect((await choose(env, first, { name: 'Anna Müller' })).status).toBe(303)
-    expect((await claimsOf(await choose(env, second, { name: 'anna müller' })))?.handle).toBe('anna-mueller-2')
+    expect((await claimsOf(await choose(env, second, { name: 'anna müller', confirmed: '1' })))?.handle).toBe('anna-mueller-2')
     const third = cookiesOf(await unnamed(env, {}, 'c@example.de'))
     for (const name of ['', 'A', '!!!', '123']) expect((await choose(env, third, { name })).status).toBe(400)
     expect((await choose(env, third, { name: 'Bert Schulz' })).status).toBe(303)
+  })
+
+  it('says first when somebody of that name (or nearly) is there already, without their address; going on numbers the address', async () => {
+    const env = makeEnv()
+    await choose(env, cookiesOf(await unnamed(env, {}, 'ernst@example.de')), { name: 'Ernst von Winterfeld' })
+    const second = cookiesOf(await unnamed(env, {}, 'privat@example.de'))
+    const hint = await choose(env, second, { name: 'Ernst Winterfeld', return: 'https://fotos.schnackenburg.de/' })
+    expect(hint.status).toBe(200)
+    const html = await hint.text()
+    expect(html).toContain('Es gibt schon „Ernst von Winterfeld“')
+    expect(html).not.toContain('ernst@example.de')
+    expect(cookiesOf(hint).id_token).toBeUndefined()
+    // nothing is made yet: no name, no address
+    expect((await handle(get('/session', as(second)), env)).status).toBe(401)
+    const on = await choose(env, second, { name: 'Ernst Winterfeld', confirmed: '1', return: 'https://fotos.schnackenburg.de/' })
+    expect(on.headers.get('location')).toBe('https://fotos.schnackenburg.de/')
+    expect((await claimsOf(on))?.handle).toBe('ernst-winterfeld')
+    const third = cookiesOf(await unnamed(env, {}, 'drei@example.de'))
+    expect((await claimsOf(await choose(env, third, { name: 'Ernst von Winterfeld', confirmed: '1' })))?.handle).toBe('ernst-von-winterfeld-2')
+  })
+
+  it('signs out for the other address, back to the start page, and a name of its own is asked nothing', async () => {
+    const env = makeEnv()
+    await choose(env, cookiesOf(await unnamed(env, {}, 'sven@example.de')), { name: 'Sven Fuchs' })
+    const second = cookiesOf(await unnamed(env, {}, 'privat@example.de'))
+    const out = await choose(env, second, { name: 'Swen Fuchs', confirmed: '1', other: '1', return: 'https://fotos.schnackenburg.de/' })
+    expect(out.status).toBe(303)
+    expect(out.headers.get('location')).toBe(`${ISSUER}/?return=${encodeURIComponent('https://fotos.schnackenburg.de/')}`)
+    expect(out.headers.getSetCookie().some((line) => line.startsWith('id_session=;') && line.includes('Max-Age=0'))).toBe(true)
+    expect((await choose(env, second, { name: 'Anna Schulz' })).status).toBe(303) // the session is gone: back to the start
+    expect((await handle(get('/session', as(second)), env)).status).toBe(401)
+    const own = cookiesOf(await unnamed(env, {}, 'anna@example.de'))
+    expect((await claimsOf(await choose(env, own, { name: 'Anna Schulz' })))?.handle).toBe('anna-schulz')
   })
 
   it('does not count as signed in without a name: no answer of /session, the start page asks for the name', async () => {
