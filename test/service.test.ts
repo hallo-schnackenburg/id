@@ -737,3 +737,33 @@ describe('accounts for people without a mail address', () => {
     expect((await handle(post('/einladung', { token: 'x' }, { origin: 'https://evil.example' }), e)).status).toBe(403)
   })
 })
+
+describe('the sign-in of the automated tests', () => {
+  const login = (env: ReturnType<typeof makeEnv>, fields: Record<string, string>, headers: Record<string, string> = {}) => handle(post('/test-login', fields, headers), env, { now: () => NOW })
+
+  it('signs in the account of the tests with its name and handle, the same account every time, and goes back', async () => {
+    const env = makeEnv({ TEST_LOGIN_PASSWORD: 'geheim' })
+    const first = await login(env, { password: 'geheim', return: 'https://fotos.schnackenburg.de/~/testkonto/' })
+    expect(first.status).toBe(303)
+    expect(first.headers.get('location')).toBe('https://fotos.schnackenburg.de/~/testkonto/')
+    expect(Object.keys(cookiesOf(first)).sort()).toEqual(['id_session', 'id_token'])
+    const claims = await verify(cookiesOf(first).id_token, jwksOf(await loadKeys(key)), ISSUER, NOW)
+    expect(claims).toMatchObject({ handle: 'testkonto', name: 'Testkonto' })
+    const again = await verify(cookiesOf(await login(env, { password: 'geheim' })).id_token, jwksOf(await loadKeys(key)), ISSUER, NOW)
+    expect(again?.sub).toBe(claims?.sub)
+  })
+
+  it('refuses a wrong password and a POST from another site', async () => {
+    const env = makeEnv({ TEST_LOGIN_PASSWORD: 'geheim' })
+    for (const response of [await login(env, { password: 'falsch' }), await login(env, { password: '' }), await login(env, { password: 'geheim' }, { origin: 'https://fotos.schnackenburg.de' })]) {
+      expect(response.status).toBe(403)
+      expect(response.headers.getSetCookie()).toEqual([])
+    }
+  })
+
+  it('does not exist without the password (production)', async () => {
+    const response = await login(makeEnv(), { password: '' })
+    expect(response.status).toBe(404)
+    expect(response.headers.getSetCookie()).toEqual([])
+  })
+})
