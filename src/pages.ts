@@ -30,7 +30,20 @@ form.profile .meta { margin: 0; }
  * `script` is the one script a page may carry. It is allowed by a nonce made for this response, so no other script can run on any page
  * of the service, whatever gets into the markup.
  */
-export function page(title: string, body: string, status = 200, script?: string): Response {
+/**
+ * A form that is sent waits for the server (a mail goes out, a code is checked): its button shows that it works and takes no second click
+ * (style/STYLE.md, "Warten"; the spinner shows after 300 ms). Coming back to the page (the back button) makes it plain again. Only pages that carry a
+ * script anyway get it: a page without one stays without (the login page waits with the browser's own sign).
+ */
+const BUSY_SCRIPT = `
+document.addEventListener('submit', (event) => {
+  if (!event.defaultPrevented) event.target.querySelector('button[type=submit]')?.setAttribute('aria-busy', 'true')
+})
+addEventListener('pageshow', () => document.querySelectorAll('[aria-busy]').forEach((button) => button.removeAttribute('aria-busy')))
+`
+
+export function page(title: string, body: string, status = 200, own?: string): Response {
+  const script = own === undefined ? undefined : body.includes('<form') ? BUSY_SCRIPT + own : own
   const nonce = script ? btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))) : null
   const html = `<!doctype html>
 <html lang="de">
@@ -153,7 +166,7 @@ export const confirmPage = (token: string, returnTo: string | null, action = '/v
     view({ title, body: `<form method="post" action="${action}">${hidden('token', token)}${hidden('return', returnTo)}<button class="button button--xl button--block" type="submit">Ok, anmelden</button></form>` })
   // The link of a helper shows the name and waits for the click; the link of a mail goes on by itself.
   return name === undefined
-    ? page('Anmelden', form('Anmelden'), 200, "history.replaceState(null, '', '/'); document.forms[0].submit()")
+    ? page('Anmelden', form('Anmelden'), 200, "history.replaceState(null, '', '/'); document.forms[0].querySelector('button').setAttribute('aria-busy', 'true'); document.forms[0].submit()")
     : page('Anmelden', form(name))
 }
 
