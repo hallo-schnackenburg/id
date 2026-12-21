@@ -36,6 +36,19 @@ jobs:
       - run: npm run deploy:dev
       - name: Smoke test
         run: curl -fsS --retry 12 --retry-delay 5 --retry-all-errors --max-time 20 https://id.dev.schnackenburg.de/
+      - name: Token for the end-to-end tests
+        id: e2e
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.DEPLOY_APP_ID }}
+          private-key: ${{ secrets.DEPLOY_APP_PRIVATE_KEY }}
+          owner: hallo-schnackenburg
+          repositories: infra
+      # The end-to-end tests of infra (e2e.yml) try what changed on dev; their result is in infra, this deploy does not wait for it.
+      - name: Start the end-to-end tests
+        env:
+          GH_TOKEN: ${{ steps.e2e.outputs.token }}
+        run: gh api repos/hallo-schnackenburg/infra/dispatches -f event_type=deployed -f "client_payload[app]=id"
 
   production:
     if: github.ref == 'refs/heads/main'

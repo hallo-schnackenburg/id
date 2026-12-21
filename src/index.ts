@@ -10,6 +10,7 @@
 //   GET  /session                  for the other sites (fetch with credentials): who is signed in, and the token cookie is renewed
 //   POST /logout                   signs out: the session is deleted, both cookies go
 //   GET  /.well-known/jwks.json    the public key the sites check the token with
+//   POST /test-login               only in dev (TEST_LOGIN_PASSWORD): signs in the account of the automated tests (form: password, return)
 //
 // Two cookies. `id_session` is the secret of the browser (opaque, 180 days after the last use, HttpOnly) and belongs to this address only. `id_token` is
 // a JWT (an hour, HttpOnly) on COOKIE_DOMAIN (.schnackenburg.de), so every site of the domain sees it; the Worker of such a site reads
@@ -49,9 +50,14 @@ export interface Env {
   INVITE_RETURN?: string
   MAIL_FROM: string
   MAIL_FROM_NAME?: string
+  /** Only dev has it (infra.yaml: secrets_in): the automated tests sign in with it as TEST_ACCOUNT, without a mail. Production must never get it. */
+  TEST_LOGIN_PASSWORD?: string
   /** `development` shows the link on the page instead of sending a mail (when there is no BREVO_API_KEY). */
   ENVIRONMENT?: string
 }
+
+/** The account the automated tests sign in as (POST /test-login): it has no real address and is made with its name and handle on its first use. */
+export const TEST_ACCOUNT = { email: 'testkonto@test.invalid', name: 'Testkonto', handle: 'testkonto' }
 
 export interface Deps {
   mailer?: Mailer
@@ -244,6 +250,21 @@ const sameMachine = (value: string | undefined): string | undefined => {
       const email = ticket && /^[0-9]{6}$/.test(code) ? await consumeCode(env.DB, await sha256(`ticket:${ticket}`), await sha256(`code:${ticket}:${code}`), now) : null
       if (!email) return sentPage(null, ticket, returnTo, undefined, 'Falscher Code')
       return signInEmail(email, returnTo)
+    }
+
+    // The sign-in of the automated tests: only where the password is set (dev). Everywhere else this address does not exist.
+    if (request.method === 'POST' && url.pathname === '/test-login' && env.TEST_LOGIN_PASSWORD) {
+      if (!fromHere) return new Response('Forbidden', { status: 403 })
+      const form = await request.formData()
+      const given = await sha256(`test-login:${String(form.get('password') ?? '')}`)
+      if (given !== (await sha256(`test-login:${env.TEST_LOGIN_PASSWORD}`))) return new Response('Forbidden', { status: 403 })
+      let account = await accountByEmail(env.DB, TEST_ACCOUNT.email)
+      if (!account) await createAccount(env.DB, ulid(now), TEST_ACCOUNT.email, now)
+      account = await accountByEmail(env.DB, TEST_ACCOUNT.email)
+      if (!account) throw new Error('The account of the tests could not be made')
+      if (!account.name) await saveProfile(env.DB, account.id, { name: TEST_ACCOUNT.name }, now)
+      if (!account.handle && (await setHandle(env.DB, account.id, TEST_ACCOUNT.handle)) !== 'ok') throw new Error(`The handle ${TEST_ACCOUNT.handle} is taken`)
+      return startSession((await accountById(env.DB, account.id))!, safeReturn(form.get('return'), patterns), SESSION_TTL)
     }
 
     if (request.method === 'GET' && url.pathname === '/verify') {
