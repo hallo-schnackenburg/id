@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cookie, handleReserved, normalizeEmail, normalizeHandle, originAllowed, safeReturn, ulid } from '../src/util.js'
+import { cookie, handleReserved, normalizeEmail, normalizeHandle, originAllowed, safeReturn, similarNames, ulid } from '../src/util.js'
 
 const patterns = ['https://*.schnackenburg.de', 'http://localhost:*']
 
@@ -65,5 +65,48 @@ describe('normalizeHandle', () => {
   it('knows the reserved names', () => {
     expect(handleReserved('admin')).toBe(true)
     expect(handleReserved('anna')).toBe(false)
+  })
+})
+
+describe('similarNames', () => {
+  // Names that may be the same person: the newcomer is asked first.
+  const alike: [string, string][] = [
+    ['Sven Fuchs', 'Sven Fuchs'],
+    ['Sven Fuchs', '  sven   FUCHS '],
+    ['Jürgen Müller', 'Juergen Mueller'],
+    ['Renée Weiß', 'Renee Weiss'],
+    ['Sven Fuchs', 'Fuchs Sven'],
+    ['Sven Fuchs', 'Swen Fuchs'],
+    ['Sven Fuchs', 'Sven Fuch'],
+    ['Sven Fuchs', 'Sven Fuchss'],
+    ['Ernst von Winterfeld', 'Ernst Winterfeld'],
+    ['Ernst v. Winterfeld', 'Ernst Winterfeld'],
+    ['Ernst August von Winterfeld', 'Ernst Winterfeld'],
+    ['Anna-Lena Schulz', 'Anna Lena Schulz'],
+    ['Anna Maria Schulz', 'Anna Schulz'],
+    ['Willem van der Berg', 'Willem Berg'],
+    ['Madonna', 'madonna'],
+  ]
+  // Different people.
+  const different: [string, string][] = [
+    ['Ernst Winter', 'Ernst Winterfeld'],
+    ['Sven Fuchs', 'Anna Fuchs'],
+    ['Sven Fuchs', 'Sven Wolf'],
+    ['Swen Fuchs', 'Sven Fucks'],
+    ['Ina Meier', 'Ida Meier'],
+    ['Jan Bode', 'Jon Bode'],
+    ['Anna Schulz', 'Schulz'],
+    ['Sven Fuchs', 'Sven Fuchs-Müller'],
+    ['Sven Fuchs', 'Sven Fuchsberger'],
+    ['Sven Fuchs', ''],
+    ['von der', 'von der'],
+  ]
+  for (const [a, b] of alike) it(`"${a}" and "${b}" may be the same person`, () => {
+    expect(similarNames(a, b)).toBe(true)
+    expect(similarNames(b, a)).toBe(true)
+  })
+  for (const [a, b] of different) it(`"${a}" and "${b}" are different people`, () => {
+    expect(similarNames(a, b)).toBe(false)
+    expect(similarNames(b, a)).toBe(false)
   })
 })

@@ -17,16 +17,16 @@
 
 import { brevoMailer, loginMail, logMailer, type Mailer } from './mail.js'
 import {
-  confirmPage, helpPage, invalidLinkPage, invitePage, loginPage, mailFailedPage, namePage, notAllowedPage, profilePage, sentPage, signedInPage, tooManyPage,
+  confirmPage, helpPage, sameNamePage, invalidLinkPage, invitePage, loginPage, mailFailedPage, namePage, notAllowedPage, profilePage, sentPage, signedInPage, tooManyPage,
 } from './pages.js'
 import { qrSvg } from './qr.js'
 import {
   accountByEmail, accountById, cleanUp, consumeCode, consumeInvite, consumeLoginToken, createAccount, createInvite, createLoginToken, createSession, deleteSession,
-  extendSession, helpedAccount, helpedAccountByName, HELPED_SESSION_TTL, inviteAccount, profileOf, recordRequest, requestCounts, saveProfile, sessionAccount, setHandle, touchSeen, SESSION_TTL, LOGIN_TTL, type Account, type D1Database,
+  extendSession, helpedAccount, helpedAccountByName, HELPED_SESSION_TTL, inviteAccount, otherNames, profileOf, recordRequest, requestCounts, saveProfile, sessionAccount, setHandle, touchSeen, SESSION_TTL, LOGIN_TTL, type Account, type D1Database,
 } from './store.js'
 import { ID_ICONS } from './icons.js'
 import { jwksOf, loadKeys, sign, type Keys } from './tokens.js'
-import { cookie, handleFromName, handleReserved, normalizeEmail, originAllowed, randomCode, randomToken, readCookie, safeReturn, sha256, splitList, ulid } from './util.js'
+import { cookie, handleFromName, handleReserved, similarNames, normalizeEmail, originAllowed, randomCode, randomToken, readCookie, safeReturn, sha256, splitList, ulid } from './util.js'
 import { TOKEN_TTL } from './ttl.js'
 
 export interface Env {
@@ -330,7 +330,21 @@ const sameMachine = (value: string | undefined): string | undefined => {
       if (!complete(account)) {
         const typed = String(form.get('name') ?? '')
         const name = cleanName(typed)
-        if (!validName(name) || !(await giveHandle(account.id, name))) return namePage(returnTo, 'Ungültiger Name', typed)
+        // Another address of somebody who is there already: they sign out here and sign in with the address of their account.
+        if (form.get('other')) {
+          const secret = readCookie(request, SESSION_COOKIE)
+          if (secret) await deleteSession(env.DB, await sha256(secret))
+          const headers = new Headers({ location: returnTo ? `${issuer}/?return=${encodeURIComponent(returnTo)}` : `${issuer}/`, 'cache-control': 'no-store' })
+          headers.append('set-cookie', sessionCookie('', 0))
+          headers.append('set-cookie', tokenCookie('', 0))
+          return new Response(null, { status: 303, headers })
+        }
+        if (!validName(name)) return namePage(returnTo, 'Ungültiger Name', typed)
+        if (!form.get('confirmed')) {
+          const other = (await otherNames(env.DB, account.id)).find((existing) => similarNames(existing, name))
+          if (other) return sameNamePage(returnTo, name, other)
+        }
+        if (!(await giveHandle(account.id, name))) return namePage(returnTo, 'Ungültiger Name', typed)
         await saveProfile(env.DB, account.id, { name }, now)
         named = (await accountById(env.DB, account.id)) ?? account
       }

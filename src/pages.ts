@@ -179,6 +179,21 @@ ${hidden('return', returnTo)}<button class="button button--xl button--block" typ
     message ? 400 : 200,
   )
 
+/**
+ * Somebody new gave a name that somebody has already (or nearly): that may be the same person with another address. They sign in with the address of
+ * that account, or go on as a person of their own. The address of the other account is never shown.
+ */
+export const sameNamePage = (returnTo: string | null, name: string, other: string): Response =>
+  page(
+    'Registrieren',
+    view({ title: 'Registrieren', body: `<p>Es gibt schon „${h(other)}“. Wenn du das bist, melde dich mit der Adresse dieses Kontos an.</p>
+<form method="post" action="/handle">
+<input type="hidden" name="name" value="${h(name)}"><input type="hidden" name="confirmed" value="1">
+${hidden('return', returnTo)}<button class="button button--xl button--block" type="submit" name="other" value="1">Andere Adresse</button>
+<button class="button button--outline button--block" type="submit">Weiter</button>
+</form>` }),
+  )
+
 /** What the person can change: the name and a phone number (private). */
 export const profilePage = (name: string, phone: string, message?: string): Response =>
   page(

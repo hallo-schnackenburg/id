@@ -178,6 +178,12 @@ export interface HelpedAccount {
 }
 
 /** The account a helper made for a person of this name (case does not matter): one account per person. */
+/** The names of all other people who have one (for the hint that somebody of that name is there already). */
+export async function otherNames(db: D1Database, accountId: string): Promise<string[]> {
+  const { results } = await db.prepare('SELECT p.name FROM profiles p WHERE p.account_id != ? AND p.name IS NOT NULL').bind(accountId).all<{ name: string }>()
+  return results.map((row) => row.name)
+}
+
 export async function helpedAccountByName(db: D1Database, name: string): Promise<Account | null> {
   return db.prepare(`${SELECT} WHERE a.created_by IS NOT NULL AND lower(p.name) = lower(?) ORDER BY a.created_at, a.id LIMIT 1`).bind(name).first<Account>()
 }

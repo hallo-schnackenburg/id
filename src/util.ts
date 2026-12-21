@@ -109,6 +109,37 @@ export function handleFromName(name: string): string | null {
 
 export const handleReserved = (handle: string): boolean => RESERVED.has(handle)
 
+/** The parts of a name that are left out when names are compared ("Ernst von Winterfeld" is "Ernst Winterfeld"). */
+const PARTICLES = new Set(['von', 'vom', 'v', 'zu', 'zur', 'zum', 'van', 'de', 'der', 'den', 'di', 'da'])
+
+const words = (name: string): string[] => slug(name).split('-').filter((w) => w && !PARTICLES.has(w))
+
+/** At most one letter added, left out or changed (a typo), counted only in words of four letters or more. */
+function nearly(a: string, b: string): boolean {
+  if (a === b) return true
+  if (Math.min(a.length, b.length) < 4 || Math.abs(a.length - b.length) > 1) return false
+  let i = 0
+  while (i < a.length && a[i] === b[i]) i++
+  return a.slice(i + 1) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) || a.slice(i) === b.slice(i + 1)
+}
+
+/**
+ * Whether two names may be the same person, so that somebody new is asked first: written alike after umlauts, accents, case, hyphens and particles like
+ * "von", the first given name and the surname alike (other given names may be missing), in either order, with at most one typo.
+ */
+export function similarNames(a: string, b: string): boolean {
+  const x = words(a)
+  const y = words(b)
+  if (x.length === 0 || y.length === 0) return false
+  if (x.length === 1 || y.length === 1) return x.length === y.length && nearly(x[0], y[0])
+  const pair = (first: string, last: string, other: string[]): boolean => {
+    const exact = first === other[0] && last === other[other.length - 1]
+    const typo = (first === other[0] && nearly(last, other[other.length - 1])) || (nearly(first, other[0]) && last === other[other.length - 1])
+    return exact || typo
+  }
+  return pair(x[0], x[x.length - 1], y) || pair(x[x.length - 1], x[0], y)
+}
+
 /** Six digits, for typing. */
 export function randomCode(): string {
   return String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0')
