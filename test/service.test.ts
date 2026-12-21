@@ -129,7 +129,7 @@ describe('using the link', () => {
   it('sends the form of the page by itself, with the one script the page may carry', async () => {
     const response = await handle(get('/verify?token=abc'), makeEnv())
     const html = await response.text()
-    const nonce = html.match(/<script nonce="([^"]+)">history\.replaceState\(null, '', '\/'\); document\.forms\[0\]\.submit\(\)<\/script>/)?.[1]
+    const nonce = html.match(/<script nonce="([^"]+)">[\s\S]*history\.replaceState\(null, '', '\/'\); document\.forms\[0\]\.querySelector\('button'\)\.setAttribute\('aria-busy', 'true'\); document\.forms\[0\]\.submit\(\)<\/script>/)?.[1]
     expect(nonce).toBeTruthy()
     expect(response.headers.get('content-security-policy')).toContain(`script-src 'nonce-${nonce}'`)
     expect(html).toContain('<button class="button button--xl button--block" type="submit">')
@@ -765,5 +765,20 @@ describe('the sign-in of the automated tests', () => {
     const response = await login(makeEnv(), { password: '' })
     expect(response.status).toBe(404)
     expect(response.headers.getSetCookie()).toEqual([])
+  })
+})
+
+// A form that waits for the server shows it at its button (style/STYLE.md, "Warten"), on the pages that carry a script anyway.
+describe('waiting for the server', () => {
+  it('lets the button of the code page show that the code is being checked, and makes it plain again on the way back', async () => {
+    const { sentPage } = await import('../src/pages.js')
+    const html = await sentPage('anna@example.de', 'ticket', null).text()
+    expect(html).toContain("setAttribute('aria-busy', 'true')")
+    expect(html).toContain("addEventListener('pageshow'")
+  })
+
+  it('keeps the login page without a script', async () => {
+    const html = await (await handle(get('/'), makeEnv())).text()
+    expect(html).not.toContain("setAttribute('aria-busy'")
   })
 })
