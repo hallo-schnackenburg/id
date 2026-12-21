@@ -330,14 +330,14 @@ describe('the rest', () => {
     expect(await page('https://evil.example/')).not.toContain('name="return"')
   })
 
-  it('sends its icon: green in production, grey elsewhere', async () => {
+  it('sends its icon: green in production, yellow on dev, grey on the own machine', async () => {
     const icon = async (environment: string) => {
       const response = await handle(get('/icon.svg'), { ...makeEnv(), ENVIRONMENT: environment })
       expect(response.headers.get('content-type')).toBe('image/svg+xml')
       return response.text()
     }
     expect(await icon('production')).toContain('#94b539')
-    expect(await icon('dev')).toContain('#6b7280')
+    expect(await icon('dev')).toContain('#e0a100')
     expect(await icon('development')).toContain('#6b7280')
     expect(await (await handle(get('/'), makeEnv())).text()).toContain('rel="icon" type="image/svg+xml" href="/icon.svg"')
   })

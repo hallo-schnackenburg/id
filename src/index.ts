@@ -189,9 +189,9 @@ const sameMachine = (value: string | undefined): string | undefined => {
       return json(jwksOf(await loadKeys(env.JWT_PRIVATE_KEY)), 200, { 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' })
     }
 
-    // Green for production, grey for every other environment, so that the tabs can be told apart.
+    // A colour per environment, so that the tabs can be told apart (style/icons/generate.rb); what is not deployed is local.
     if (request.method === 'GET' && url.pathname === '/icon.svg') {
-      return new Response(env.ENVIRONMENT === 'production' ? ID_ICONS.production : ID_ICONS.dev, { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=86400' } })
+      return new Response(ID_ICONS[env.ENVIRONMENT as keyof typeof ID_ICONS] ?? ID_ICONS.local, { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=86400' } })
     }
     if (request.method === 'GET' && url.pathname === '/robots.txt') {
       return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain' } })
