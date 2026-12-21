@@ -1,5 +1,5 @@
 -- An account is a person who can sign in. Its id is a ULID in lower case, made once: it is also the id of the person's entry in the
--- contents database (the `sub` of the token and the `owner` of the personal folder), so the two never need a mapping.
+-- contents database (the `sub` of the token and the id of the entry `account`), so the two never need a mapping.
 CREATE TABLE accounts (
   id TEXT PRIMARY KEY,
   email TEXT NOT NULL UNIQUE,
