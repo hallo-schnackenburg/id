@@ -6,7 +6,7 @@ compatibility_date = "2026-09-01"
 # `dev` and `production` are deployed with `npm run deploy:dev` / `deploy:production`; their names get the environment appended
 # (schnackenburg-id-worker-production). The Worker has no public address of its own: the domain is on DNSimple, so the Pages project in
 # pages/ (id.schnackenburg.de, a CNAME to its pages.dev address) forwards everything to the Worker through a service binding.
-# Secrets are not here: .secrets/local locally, `wrangler secret put` deployed: JWT_PRIVATE_KEY (`npm run generate-key`) and BREVO_API_KEY.
+# Secrets are not here: .secrets/local locally, `wrangler secret put` deployed: JWT_PRIVATE_KEY (`npm run generate-key`) and BREVO_API_KEY (not `test`, which sends no mails).
 # Bindings and vars are not inherited by [env.*]: every environment declares its own.
 #
 # Once per environment: `npx wrangler d1 create schnackenburg-id-<environment>` and the database_id it prints goes in below.
@@ -46,6 +46,26 @@ MAIL_FROM_NAME = "Schnackenburg"
 # Helpers (addresses, comma separated) make accounts for people without a mail address at /helfen; INVITE_RETURN is where such a person lands after the link (e.g. the page "Meine Fotos").
 HELPER_EMAILS = "sven.fuchs@schnackenburg.de"
 INVITE_RETURN = "https://fotos.dev.schnackenburg.de/"
+
+# The environment of the end-to-end tests (infra/e2e): the same code as dev, made-up data.
+[env.test]
+workers_dev = false
+
+[[env.test.d1_databases]]
+binding = "DB"
+database_name = "schnackenburg-id-test"
+database_id = "7cb96e94-7f99-4e01-bb91-e0817d9f8ee0"
+migrations_dir = "migrations"
+
+[env.test.vars]
+ENVIRONMENT = "test"
+ISSUER = "https://id.test.schnackenburg.de"
+COOKIE_DOMAIN = ".test.schnackenburg.de"
+ALLOWED_ORIGINS = "https://*.test.schnackenburg.de"
+MAIL_FROM = "anmeldung@mail.schnackenburg.de"
+MAIL_FROM_NAME = "Schnackenburg"
+HELPER_EMAILS = ""
+INVITE_RETURN = "https://fotos.test.schnackenburg.de/"
 
 [env.production]
 workers_dev = false
