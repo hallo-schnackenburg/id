@@ -54,7 +54,7 @@ workers_dev = false
 [[env.staging.d1_databases]]
 binding = "DB"
 database_name = "schnackenburg-id-staging"
-database_id = ""
+database_id = "1e55fea8-32df-4972-bdb6-3673b14bac59"
 migrations_dir = "migrations"
 
 [env.staging.vars]
