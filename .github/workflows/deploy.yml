@@ -1,4 +1,6 @@
-# The branch `dev` is deployed to dev, the branch `main` to production: what has been looked at on dev goes live with the pull request from `dev` into `main`.
+# The branch `dev` is deployed to dev and to test (the end-to-end tests of infra try it there), the branch `staging`
+# to staging, the branch `main` to production: what is on dev goes to staging (`bin/infra stage`), what has been looked at there goes live with the
+# pull request from `staging` into `main` (`bin/infra release`).
 # Each is deployed and then checked (the sign-in page answers).
 #
 # Needs the secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID of the repository (`bin/infra apply` sets them).
@@ -7,7 +9,7 @@ name: deploy
 
 on:
   push:
-    branches: [dev, main]
+    branches: [dev, staging, main]
 
 permissions:
   contents: read
@@ -36,6 +38,22 @@ jobs:
       - run: npm run deploy:dev
       - name: Smoke test
         run: curl -fsS --retry 12 --retry-delay 5 --retry-all-errors --max-time 20 https://id.dev.schnackenburg.de/
+
+  # After dev, which has run the tests of the code.
+  deploy-test:
+    needs: dev
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run deploy:test
+      - name: Smoke test
+        run: curl -fsS --retry 12 --retry-delay 5 --retry-all-errors --max-time 20 https://id.test.schnackenburg.de/
       - name: Token for the end-to-end tests
         id: e2e
         uses: actions/create-github-app-token@v3
@@ -44,11 +62,27 @@ jobs:
           private-key: ${{ secrets.DEPLOY_APP_PRIVATE_KEY }}
           owner: hallo-schnackenburg
           repositories: infra
-      # The end-to-end tests of infra (e2e.yml) try what changed on dev; their result is in infra, this deploy does not wait for it.
+      # The end-to-end tests of infra (e2e.yml) try what changed on test; their result is in infra, this deploy does not wait for it.
       - name: Start the end-to-end tests
         env:
           GH_TOKEN: ${{ steps.e2e.outputs.token }}
         run: gh api repos/hallo-schnackenburg/infra/dispatches -f event_type=deployed -f "client_payload[app]=id"
+
+  staging:
+    if: github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run deploy:staging
+      - name: Smoke test
+        run: curl -fsS --retry 12 --retry-delay 5 --retry-all-errors --max-time 20 https://id.staging.schnackenburg.de/
 
   production:
     if: github.ref == 'refs/heads/main'

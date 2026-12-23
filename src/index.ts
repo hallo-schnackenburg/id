@@ -10,7 +10,7 @@
 //   GET  /session                  for the other sites (fetch with credentials): who is signed in, and the token cookie is renewed
 //   POST /logout                   signs out: the session is deleted, both cookies go
 //   GET  /.well-known/jwks.json    the public key the sites check the token with
-//   POST /test-login               only in dev (TEST_LOGIN_PASSWORD): signs in the account of the automated tests (form: password, return)
+//   POST /test-login               only in test (TEST_LOGIN_PASSWORD): signs in the account of the automated tests (form: password, return)
 //
 // Two cookies. `id_session` is the secret of the browser (opaque, 180 days after the last use, HttpOnly) and belongs to this address only. `id_token` is
 // a JWT (an hour, HttpOnly) on COOKIE_DOMAIN (.schnackenburg.de), so every site of the domain sees it; the Worker of such a site reads
@@ -50,7 +50,7 @@ export interface Env {
   INVITE_RETURN?: string
   MAIL_FROM: string
   MAIL_FROM_NAME?: string
-  /** Only dev has it (infra.yaml: secrets_in): the automated tests sign in with it as TEST_ACCOUNT, without a mail. Production must never get it. */
+  /** Only test has it (infra.yaml: secrets_in): the automated tests sign in with it as TEST_ACCOUNT, without a mail. Production must never get it. */
   TEST_LOGIN_PASSWORD?: string
   /** `development` shows the link on the page instead of sending a mail (when there is no BREVO_API_KEY). */
   ENVIRONMENT?: string

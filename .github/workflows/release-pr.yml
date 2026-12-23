@@ -1,0 +1,46 @@
+# As soon as `staging` has something that `main` does not have, the pull request that puts it live is there (`bin/infra release` merges it): its checks
+# have run by then. Every push writes the list of its commits again.
+#
+# Made with the GitHub App schnackenburg-deploy: a pull request made with the token of the workflow itself starts no checks.
+
+name: release-pr
+
+on:
+  push:
+    branches: [staging]
+
+permissions: {}
+
+concurrency:
+  group: release-pr
+  cancel-in-progress: false
+
+jobs:
+  release-pr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Token for the pull request
+        id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.DEPLOY_APP_ID }}
+          private-key: ${{ secrets.DEPLOY_APP_PRIVATE_KEY }}
+          permission-contents: read
+          permission-pull-requests: write
+      - name: Make the pull request, or bring its list up to date
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh api "repos/$REPO/compare/main...staging" --jq '.commits[].commit.message | split("\n")[0] | "- " + .' > body.md
+          if [ ! -s body.md ]; then echo "staging has nothing that main does not have yet"; exit 0; fi
+
+          open() { gh api "repos/$REPO/pulls?state=open&base=main&head=${REPO%%/*}:staging" --jq '.[0].number // empty'; }
+          number=$(open)
+          if [ -z "$number" ]; then
+            # `bin/infra release` may have made it in the same moment
+            gh api "repos/$REPO/pulls" -f title="Release staging" -f base=main -f head=staging -F body=@body.md --jq .html_url || test -n "$(open)"
+          else
+            gh api --method PATCH "repos/$REPO/pulls/$number" -F body=@body.md --jq .html_url
+          fi

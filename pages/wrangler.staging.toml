@@ -1,0 +1,9 @@
+# The Pages project for the test environment (id.staging.schnackenburg.de): the Function in functions/ and the Worker behind it.
+# Deployed with `npm run deploy:pages:staging`. The Worker has to be deployed first.
+name = "schnackenburg-id-staging"
+pages_build_output_dir = "./public"
+compatibility_date = "2026-09-01"
+
+[[services]]
+binding = "WORKER"
+service = "schnackenburg-id-worker-staging"
