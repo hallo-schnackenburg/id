@@ -9,9 +9,11 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "deploy:dev": "wrangler d1 migrations apply DB --env dev --remote -y && wrangler deploy --env dev --define \"BUILD_INFO:$(node scripts/build-info.mjs)\" && npm run deploy:pages:dev",
+    "deploy:staging": "wrangler d1 migrations apply DB --env staging --remote -y && wrangler deploy --env staging --define \"BUILD_INFO:$(node scripts/build-info.mjs)\" && npm run deploy:pages:staging",
     "deploy:test": "wrangler d1 migrations apply DB --env test --remote -y && wrangler deploy --env test --define \"BUILD_INFO:$(node scripts/build-info.mjs)\" && npm run deploy:pages:test",
     "deploy:production": "wrangler d1 migrations apply DB --env production --remote -y && wrangler deploy --env production && npm run deploy:pages:production",
     "deploy:pages:dev": "cd pages && cp wrangler.dev.toml wrangler.toml && wrangler pages deploy public --project-name schnackenburg-id-dev --branch main; rm -f wrangler.toml",
+    "deploy:pages:staging": "cd pages && cp wrangler.staging.toml wrangler.toml && wrangler pages deploy public --project-name schnackenburg-id-staging --branch main; rm -f wrangler.toml",
     "deploy:pages:test": "cd pages && cp wrangler.test.toml wrangler.toml && wrangler pages deploy public --project-name schnackenburg-id-test --branch main; rm -f wrangler.toml",
     "deploy:pages:production": "cd pages && cp wrangler.production.toml wrangler.toml && wrangler pages deploy public --project-name schnackenburg-id-production --branch main; rm -f wrangler.toml"
   },

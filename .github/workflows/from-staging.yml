@@ -1,0 +1,19 @@
+# Only what has been on staging goes live: a pull request into `main` has to come from the branch `staging`. The job `from-staging` is a required check of `main`
+# (`bin/infra apply` makes the rule).
+
+name: from-staging
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  from-staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      HEAD_REF: ${{ github.head_ref }}
+    steps:
+      - run: test "$HEAD_REF" = staging || { echo "Only the branch staging goes into main (this one comes from $HEAD_REF)."; exit 1; }

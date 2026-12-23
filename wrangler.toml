@@ -47,6 +47,26 @@ MAIL_FROM_NAME = "Schnackenburg"
 HELPER_EMAILS = "sven.fuchs@schnackenburg.de"
 INVITE_RETURN = "https://fotos.dev.schnackenburg.de/"
 
+# What others look at while dev goes on (reviews, demos): the branch `staging`, data of its own.
+[env.staging]
+workers_dev = false
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "schnackenburg-id-staging"
+database_id = ""
+migrations_dir = "migrations"
+
+[env.staging.vars]
+ENVIRONMENT = "staging"
+ISSUER = "https://id.staging.schnackenburg.de"
+COOKIE_DOMAIN = ".staging.schnackenburg.de"
+ALLOWED_ORIGINS = "https://*.staging.schnackenburg.de"
+MAIL_FROM = "anmeldung@mail.schnackenburg.de"
+MAIL_FROM_NAME = "Schnackenburg"
+HELPER_EMAILS = "sven.fuchs@schnackenburg.de"
+INVITE_RETURN = "https://fotos.staging.schnackenburg.de/"
+
 # The environment of the end-to-end tests (infra/e2e): the same code as dev, made-up data.
 [env.test]
 workers_dev = false
