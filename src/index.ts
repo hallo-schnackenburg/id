@@ -93,20 +93,13 @@ const issuer = development ? url.origin : tokenIssuer
 const secure = issuer.startsWith('https:')
 const patterns = [...splitList(env.ALLOWED_ORIGINS), ...(development ? LOCAL_NETWORK_ORIGINS : [])]
 const origin = request.headers.get('origin')
-/** Locally an address of `localhost` stands for the machine the request came to. */
-const sameMachine = (value: string | undefined): string | undefined => {
-  if (!development || !value) return value
-  try {
-    const address = new URL(value)
-    if (address.hostname === 'localhost') address.hostname = url.hostname
-    return address.toString()
-  } catch {
-    return value
-  }
-}
+/** Locally the service has its name (`.localhost`) only on the machine itself; a phone in the network knows the address of the machine and the ports. */
+const byName = !development || !env.COOKIE_DOMAIN || `.${url.hostname}`.endsWith(env.COOKIE_DOMAIN)
+/** Where one lands after an invitation: for a phone the photo site at the address of the machine (port 4001). */
+const inviteReturn = byName ? env.INVITE_RETURN : `http://${url.hostname}:4001/`
 
   const sessionCookie = (value: string, maxAge: number) => cookie(SESSION_COOKIE, value, { maxAge, secure })
-  const tokenCookie = (value: string, maxAge: number) => cookie(TOKEN_COOKIE, value, { maxAge, secure, domain: env.COOKIE_DOMAIN })
+  const tokenCookie = (value: string, maxAge: number) => cookie(TOKEN_COOKIE, value, { maxAge, secure, domain: byName ? env.COOKIE_DOMAIN : undefined })
 
   const issueToken = async (account: Account, keys: Keys): Promise<string> => {
     const iat = Math.floor(now / 1000)
@@ -297,7 +290,7 @@ const sameMachine = (value: string | undefined): string | undefined => {
       const accountId = typeof token === 'string' && token ? await consumeInvite(env.DB, await sha256(token), now) : null
       const account = accountId ? await accountById(env.DB, accountId) : null
       if (!account) return invalidLinkPage()
-      return startSession(account, safeReturn(sameMachine(env.INVITE_RETURN), patterns), HELPED_SESSION_TTL)
+      return startSession(account, safeReturn(inviteReturn, patterns), HELPED_SESSION_TTL)
     }
 
     // --- the helpers: accounts for people without a mail address ---

@@ -20,7 +20,7 @@ Single sign-in for all sites of Schnackenburg (`id.schnackenburg.de`). A Cloudfl
 npm install
 npm run generate-key        # prints a key; put it into .secrets/local as JWT_PRIVATE_KEY='<json>'
 npm run migrate:local
-npm run local                # http://localhost:8790, the link is shown on the page, no mail
+npm run local                # port 8790; http://id.schnackenburg.localhost with `bin/infra local` (infra); the link is shown on the page, no mail
 npm test
 ```
 
@@ -32,4 +32,4 @@ Per environment (`dev`, `production`): see `editor/doc/einrichtung.md`, section 
 
 ## Phone in the local network
 
-`npm run local` listens on all addresses. With `ENVIRONMENT = "development"` the service names itself as the request came to it (`http://<ip of the machine>:8790` from a phone), allows pages of the local network (`192.168.*`, `10.*`, `172.*`, `*.local`) as origins and takes `localhost` in `INVITE_RETURN` as the machine the request came to. The tokens keep the configured `ISSUER` as `iss`. In production only the configured address counts.
+`npm run local` listens on all addresses. With `ENVIRONMENT = "development"` the service names itself as the request came to it (`http://<ip of the machine>:8790` from a phone), allows pages of the local network (`192.168.*`, `10.*`, `172.*`, `*.local`) as origins sets its cookies for that machine alone (not for `COOKIE_DOMAIN`), and `INVITE_RETURN` is the photo site there (port 4001). The tokens keep the configured `ISSUER` as `iss`. In production only the configured address counts.

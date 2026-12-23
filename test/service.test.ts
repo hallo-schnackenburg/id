@@ -61,6 +61,17 @@ describe('asking for a link', () => {
     // a page of the same network may ask who is signed in
     const asked = await handle(new Request(`${phone}/session`, { headers: { origin: 'http://192.168.1.20:4001' } }), local, { now: () => NOW })
     expect(asked.headers.get('access-control-allow-origin')).toBe('http://192.168.1.20:4001')
+    // the cookies of the phone are for the address of the machine: it does not know the name of the service
+    const domains = async (from: string) => {
+      const page = await (await handle(new Request(`${from}/login`, { method: 'POST', headers: { origin: from }, body: new URLSearchParams({ email: 'anna@example.de' }) }), named, { now: () => NOW })).text()
+      const link = page.match(/href="([^"]*\/verify\?token=[^"]*)"/)![1].replace(/&amp;/g, '&')
+      const answer = await handle(new Request(link), named, { now: () => NOW })
+      const set = [...answer.headers.getSetCookie(), ...(await handle(new Request(`${from}/logout`, { method: 'POST', headers: { origin: from } }), named, { now: () => NOW })).headers.getSetCookie()]
+      return new Set(set.filter((c) => c.startsWith('id_token=')).map((c) => c.match(/Domain=([^;]*)/)?.[1]))
+    }
+    const named = makeEnv({ ENVIRONMENT: 'development', ISSUER: 'http://id.schnackenburg.localhost', COOKIE_DOMAIN: '.schnackenburg.localhost', ALLOWED_ORIGINS: 'http://*.schnackenburg.localhost' })
+    expect(await domains(phone)).toEqual(new Set([undefined]))
+    expect(await domains('http://id.schnackenburg.localhost')).toEqual(new Set(['.schnackenburg.localhost']))
     // the tokens keep the configured issuer
     const jar = cookiesOf(await signIn(local, {}, 'anna@example.de'))
     expect(await verify(jar.id_token, jwksOf(await loadKeys(key)), ISSUER)).not.toBeNull()
