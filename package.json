@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "local": "wrangler dev --ip 0.0.0.0 --port 8790 --env-file .secrets/local --define \"BUILD_INFO:$(node scripts/build-info.mjs)\"",
+    "local": "wrangler dev --ip 0.0.0.0 --port 8790 --inspector-port 9330 --env-file .secrets/local --define \"BUILD_INFO:$(node scripts/build-info.mjs)\"",
     "migrate:local": "wrangler d1 migrations apply DB --local",
     "generate-key": "node scripts/generate-key.mjs",
     "test": "vitest run",
